@@ -1,0 +1,130 @@
+﻿using GymManagment.BLL.Services.Interfaces;
+using GymManagment.BLL.ViewModels.Member;
+using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics.Contracts;
+using System.Threading.Tasks;
+
+namespace WebApp_MVC01.Controllers
+{
+    public class MemberController : Controller
+    {
+        // Member service
+        private readonly IMemberService _memberService;
+        public MemberController(IMemberService memberService)
+        {
+             _memberService = memberService;
+        }
+        #region Get Members
+        // GET : baseUrl/Member/Index => List all members
+        public async Task<IActionResult> Index(CancellationToken ct)
+        {
+            // service -> get all members
+            var members = await _memberService.GetAllAsync(ct);
+            return View(members);
+        }
+
+        // GET : baseUrl/Members/Details/{id} => Show details of a specific member
+         public async Task<IActionResult> MemberDetails(int id, CancellationToken ct)
+        {
+            var member = await _memberService.GetMemberDetailsByIdAsync(id, ct);
+            if (member == null)
+            {
+                TempData["ErrorMessage"] = "Member Not Found";
+            }
+            return View(member);
+        }
+
+        // GET : baseUrl/Members/HealthRecordDetails/{id} => get data of specific member with health record
+         public async Task<IActionResult> HealthRecordDetails(int id , CancellationToken ct)
+        {
+            var record = await _memberService.GetMemberHealthRecord(id, ct);
+            if(record == null)
+            {
+                TempData["Error Message"] = "Health Record Not Found";
+                return RedirectToAction(nameof(Index));
+            }
+            return View(record);
+        }
+        #endregion
+
+        #region Create
+        //GET : baseUrl/Members/Create => Show form to create a new member
+        [HttpGet]
+        public IActionResult Create() => View();
+
+
+        // POST : baseUrl/Members/Create/{id} => Handle form submission to create a new member
+        [HttpPost]
+        public async Task<IActionResult> CreateMember(CreateMemberViewModel model , CancellationToken ct) {
+            if (!ModelState.IsValid) return View(nameof(Create), model);
+
+            var result = await _memberService.CreateMemberAsync(model, ct);
+            if (result)
+                TempData["SuccessMessage"] = "Member Created Sucessfully";
+            else
+                TempData["ErrorMessage"] = "Member Failed to be Created";
+
+            return RedirectToAction(nameof(Index));
+        
+        }
+        #endregion
+
+        #region Edit
+        // GET : baseUrl/Members/Edit/{id} => edit an existing member
+        [HttpGet]
+        public async Task<IActionResult> GetMemberToUpdate(int id, CancellationToken ct) { 
+            var member = await _memberService.GetMemberToUpdateAsync(id, ct);
+            if (member == null)
+            {
+                TempData["ErrorMessage"] = "Member Not Found";
+                return RedirectToAction(nameof(Index));
+            }
+            return View(member);
+        }
+        // POST : baseUrl/Members/Edit/{id} => Handle form submission to update an existing member
+        [HttpPost]
+        public async Task<IActionResult> UpdateMember([FromRoute]int id, MemberToUpdateViewModel model, CancellationToken ct)
+        {
+            if (!ModelState.IsValid) return View(model);
+            var result = await _memberService.UpdateMemberAsync(id, model, ct);
+            if (result)
+                TempData["SuccessMessage"] = "Member Updated Sucessfully";
+            else
+                TempData["ErrorMessage"] = "Member Failed to be Updated";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        #endregion
+
+        #region Delete
+        // GET : BaseUrl/Members/Delete/{id} => show validation page
+        public async Task<IActionResult> Delete(int id , CancellationToken ct)
+        {
+            var member = await _memberService.GetMemberDetailsByIdAsync(id, ct);
+
+            if (member == null)
+            {
+                TempData["ErrorMessage"] = "Member Not Found";
+                return RedirectToAction(nameof(Index));
+            }
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DeleteConfirmed ([FromRoute]int id , CancellationToken ct)
+        {
+            var result = await _memberService.DeleteMemberAsync(id, ct);
+
+            if (result)
+                TempData["SuccessMessage"] = "Member Deleted Sucessfully";
+            else
+                TempData["ErrorMessage"] = "Can't Delete the Member";
+
+            return RedirectToAction(nameof(Index));
+        }
+        #endregion
+
+
+    }
+}
